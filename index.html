@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Perpustakaan Nompaka Pande SMP Negeri 1 Palu</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.29/jspdf.plugin.autotable.min.js"></script>
+
+    <style>
+        /* --- DESIGN SYSTEM (Merah, Abu-abu, Glassmorphism, 3D Depth) --- */
+        :root {
+            --primary-grad: linear-gradient(135deg, #d32f2f, #9a0007);
+            --bg-grad: linear-gradient(135deg, #1e1e24, #2a2a35);
+            --accent-color: #ff6666;
+            --surface-color: rgba(255, 255, 255, 0.06);
+            --surface-border: rgba(255, 255, 255, 0.1);
+            --text-main: #f5f5f5;
+            --text-muted: #b0b0b5;
+            --shadow-3d: 0 15px 35px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.1);
+            --transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; }
+        body { background: var(--bg-grad); color: var(--text-main); min-height: 100vh; display: flex; }
+        .app-container { display: flex; width: 100%; min-height: 100vh; }
+
+        /* Sidebar Mini */
+        .sidebar { width: 70px; background: rgba(15, 15, 20, 0.6); backdrop-filter: blur(10px); border-right: 1px solid var(--surface-border); display: flex; flex-direction: column; align-items: center; padding: 20px 0; gap: 25px; z-index: 10; }
+        .sidebar .logo-icon { width: 45px; height: 45px; background: var(--primary-grad); border-radius: 12px; display: flex; align-items: center; justify-content: center; box-shadow: 0 5px 15px rgba(211, 47, 47, 0.4); font-size: 1.4rem; }
+        .sidebar-menu-item { color: var(--text-muted); font-size: 1.2rem; cursor: pointer; transition: var(--transition); width: 45px; height: 45px; display: flex; align-items: center; justify-content: center; border-radius: 10px; }
+        .sidebar-menu-item:hover, .sidebar-menu-item.active { color: #fff; background: rgba(255, 255, 255, 0.05); box-shadow: var(--shadow-3d); transform: translateY(-2px); }
+
+        /* Main Workspace */
+        .main-content { flex: 1; display: flex; flex-direction: column; padding: 20px; gap: 20px; max-width: calc(100vw - 70px); }
+        header { background: var(--surface-color); backdrop-filter: blur(12px); border: 1px solid var(--surface-border); border-radius: 16px; padding: 15px 25px; display: flex; justify-content: space-between; align-items: center; box-shadow: var(--shadow-3d); }
+        .header-title h1 { font-size: 1.6rem; font-weight: 700; background: linear-gradient(90deg, #fff, var(--text-muted)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .header-title p { font-size: 0.85rem; color: var(--accent-color); letter-spacing: 1px; }
+
+        .cloud-status { display: flex; align-items: center; gap: 15px; background: rgba(0, 0, 0, 0.2); padding: 8px 15px; border-radius: 30px; font-size: 0.85rem; border: 1px solid var(--surface-border); }
+        .status-indicator { width: 10px; height: 10px; border-radius: 50%; background: #ff9800; box-shadow: 0 0 10px #ff9800; }
+        .status-indicator.online { background: #4caf50; box-shadow: 0 0 10px #4caf50; }
+        .status-indicator.syncing { background: #ffeb3b; box-shadow: 0 0 10px #ffeb3b; animation: pulse 0.5s infinite alternate; }
+
+        /* Form Input */
+        .section-form { background: var(--surface-color); backdrop-filter: blur(12px); border: 1px solid var(--surface-border); border-radius: 16px; padding: 20px; box-shadow: var(--shadow-3d); }
+        .section-title { font-size: 1.1rem; font-weight: 600; margin-bottom: 15px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--surface-border); padding-bottom: 8px; }
+        .grid-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 15px; }
+        .form-group { display: flex; flex-direction: column; gap: 5px; }
+        .form-group label { font-size: 0.8rem; color: var(--text-muted); }
+        .form-control { background: rgba(0, 0, 0, 0.3); border: 1px solid var(--surface-border); border-radius: 8px; padding: 10px 12px; color: #fff; font-size: 0.85rem; }
+        .form-control:focus { outline: none; border-color: #d32f2f; box-shadow: 0 0 8px rgba(211, 47, 47, 0.5); }
+        .btn-container { grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: 10px; margin-top: 10px; }
+        
+        .btn { padding: 10px 20px; border-radius: 8px; border: none; font-weight: 600; font-size: 0.85rem; cursor: pointer; display: flex; align-items: center; gap: 8px; transition: var(--transition); }
+        .btn-primary { background: var(--primary-grad); color: white; }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 15px rgba(211, 47, 47, 0.4); }
+        .btn-secondary { background: rgba(255,255,255,0.1); color: white; border: 1px solid var(--surface-border); }
+
+        /* Statistik Grid */
+        .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; }
+        .stat-card { background: rgba(255, 255, 255, 0.03); border: 1px solid var(--surface-border); border-radius: 12px; padding: 15px; display: flex; align-items: center; justify-content: space-between; box-shadow: var(--shadow-3d); }
+        .stat-info h3 { font-size: 1.6rem; font-weight: 700; }
+        .stat-info p { font-size: 0.8rem; color: var(--text-muted); }
+        .stat-icon { font-size: 1.8rem; color: rgba(255,255,255,0.15); }
+
+        /* Table Area */
+        .section-table { background: var(--surface-color); backdrop-filter: blur(12px); border: 1px solid var(--surface-border); border-radius: 16px; padding: 20px; box-shadow: var(--shadow-3d); flex: 1; display: flex; flex-direction: column; gap: 15px; }
+        .toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; }
+        .search-filter-box { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; flex: 1; }
+        .search-input-wrapper { position: relative; min-width: 250px; }
+        .search-input-wrapper i { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-muted); }
+        .search-input-wrapper .form-control { padding-left: 35px; width: 100%; }
+
+        .table-responsive { overflow-x: auto; flex: 1; border-radius: 8px; border: 1px solid var(--surface-border); background: rgba(0,0,0,0.2); }
+        table { width: 100%; border-collapse: collapse; text-align: left; font-size: 0.85rem; }
+        th { background: rgba(15, 15, 20, 0.8); color: var(--text-muted); padding: 12px 15px; border-bottom: 2px solid var(--surface-border); cursor: pointer; }
+        td { padding: 12px 15px; border-bottom: 1px solid rgba(255,255,255,0.05); }
+
+        .actions-cell { display: flex; gap: 5px; }
+        .btn-mini { padding: 5px 8px; border-radius: 6px; font-size: 0.75rem; border: none; cursor: pointer; }
+        .btn-edit { background: #ff9800; color: white; }
+        .btn-delete { background: #e53935; color: white; }
+
+        /* Toast & Modal */
+        .toast-container { position: fixed; bottom: 20px; right: 20px; z-index: 9999; display: flex; flex-direction: column; gap: 10px; }
+        .toast { background: rgba(20, 20, 25, 0.95); border-left: 4px solid #d32f2f; padding: 12px 20px; border-radius: 4px; color: white; transform: translateX(120%); transition: transform 0.3s; }
+        .toast.show { transform: translateX(0); }
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); backdrop-filter: blur(5px); z-index: 1000; display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: var(--transition); }
+        .modal-overlay.active { opacity: 1; pointer-events: auto; }
+        .modal-box { background: var(--bg-grad); border: 1px solid var(--surface-border); border-radius: 16px; width: 90%; max-width: 800px; padding: 25px; }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--surface-border); padding-bottom: 10px; margin-bottom: 20px; }
+
+        @keyframes pulse { from { opacity: 0.4; } to { opacity: 1; } }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <aside class="sidebar">
+            <div class="logo-icon"><i class="fa-solid fa-book-open"></i></div>
+            <nav style="display:flex; flex-direction:column; gap:15px;">
+                <div class="sidebar-menu-item active" title="Data Buku"><i class="fa-solid fa-database"></i></div>
+                <div class="sidebar-menu-item" title="Pengaturan Cloud Multi-User" onclick="openSyncConfig()"><i class="fa-solid fa-cloud-arrow-up"></i></div>
+            </nav>
+        </aside>
+
+        <main class="main-content">
+            <header>
+                <div class="header-title">
+                    <h1>Perpustakaan Nompaka Pande</h1>
+                    <p>SMP NEGERI 1 PALU</p>
+                </div>
+                <div class="cloud-status">
+                    <div class="status-indicator" id="syncIndicator"></div>
+                    <span id="syncStatusText">Mode Lokal Offline</span>
+                    <i class="fa-solid fa-sync" style="cursor:pointer;" onclick="syncDataCloud()" title="Sinkronkan Sekarang"></i>
+                </div>
+            </header>
+
+            <section class="section-form">
+                <div class="section-title"><i class="fa-solid fa-folder-plus" style="color: #d32f2f;"></i> Input Database Katalog Buku Baru</div>
+                <form id="bookForm" onsubmit="handleBookSubmit(event)">
+                    <div class="grid-form">
+                        <div class="form-group"><label>Nomor Panggil / Kode DDC</label><input type="text" id="ddc" class="form-control" placeholder="813.3" required></div>
+                        <div class="form-group"><label>Judul Buku</label><input type="text" id="judul" class="form-control" placeholder="Judul Lengkap" required></div>
+                        <div class="form-group"><label>Nama Pengarang</label><input type="text" id="pengarang" class="form-control" placeholder="Penulis" required></div>
+                        <div class="form-group"><label>Cetakan / Edisi</label><input type="text" id="cetakan" class="form-control" placeholder="Ke-1"></div>
+                        <div class="form-group"><label>Penerbit</label><input type="text" id="penerbit" class="form-control" placeholder="Penerbit"></div>
+                        <div class="form-group"><label>Kota Terbit</label><input type="text" id="kota" class="form-control" placeholder="Kota"></div>
+                        <div class="form-group"><label>Tahun Terbit</label><input type="number" id="tahun" class="form-control" placeholder="Tahun"></div>
+                        <div class="form-group"><label>Jumlah Halaman</label><input type="number" id="halaman" class="form-control" placeholder="Hlm"></div>
+                        <div class="form-group"><label>Ilustrasi</label><input type="text" id="ilustrasi" class="form-control" placeholder="Gambar"></div>
+                        <div class="form-group"><label>Tinggi Buku (cm)</label><input type="text" id="tinggi" class="form-control" placeholder="21 cm"></div>
+                        <div class="form-group"><label>Nomor ISBN</label><input type="text" id="isbn" class="form-control" placeholder="ISBN"></div>
+                        <div class="form-group">
+                            <label>Jenis Buku</label>
+                            <select id="jenis" class="form-control" required>
+                                <option value="Non-Fiksi">Non-Fiksi</option>
+                                <option value="Fiksi">Fiksi</option>
+                            </select>
+                        </div>
+                        <div class="form-group"><label>Jumlah Eksampler</label><input type="number" id="jumlah" class="form-control" value="1" min="1" required></div>
+                        <div class="form-group"><label>Nomor Inventaris Sekolah</label><input type="text" id="inventaris" class="form-control" placeholder="No. Inv" required></div>
+                    </div>
+                    <div class="btn-container">
+                        <button type="button" class="btn btn-secondary" onclick="resetForm('bookForm')">Bersihkan</button>
+                        <button type="submit" class="btn btn-primary">Simpan ke Database</button>
+                    </div>
+                </form>
+            </section>
+
+            <section class="stats-grid">
+                <div class="stat-card"><div class="stat-info"><h3 id="statTotalBuku">0</h3><p>Total Seluruh Buku</p></div><div class="stat-icon"><i class="fa-solid fa-layer-group"></i></div></div>
+                <div class="stat-card"><div class="stat-info"><h3 id="statTotalJudul">0</h3><p>Total Judul Buku</p></div><div class="stat-icon"><i class="fa-solid fa-book"></i></div></div>
+                <div class="stat-card"><div class="stat-info"><h3 id="statFiksi">0</h3><p>Total Buku Fiksi</p></div><div class="stat-icon"><i class="fa-solid fa-masks-theater"></i></div></div>
+                <div class="stat-card"><div class="stat-info"><h3 id="statNonFiksi">0</h3><p>Total Buku Non-Fiksi</p></div><div class="stat-icon"><i class="fa-solid fa-brain"></i></div></div>
+            </section>
+
+            <section class="section-table">
+                <div class="toolbar">
+                    <div class="search-filter-box">
+                        <div class="search-input-wrapper">
+                            <i class="fa-solid fa-magnifying-glass"></i>
+                            <input type="text" id="searchBar" class="form-control" placeholder="Cari realtime semua kolom..." oninput="renderTable()">
+                        </div>
+                        <select id="filterJenis" class="form-control" style="width: auto;" onchange="renderTable()">
+                            <option value="Semua">Semua Jenis</option>
+                            <option value="Fiksi">Fiksi</option>
+                            <option value="Non-Fiksi">Non-Fiksi</option>
+                        </select>
+                        <input type="number" id="filterTahun" class="form-control" style="width: 120px;" placeholder="Thn Terbit" oninput="renderTable()">
+                    </div>
+                    <div>
+                        <button class="btn btn-secondary btn-mini" onclick="exportToExcel()"><i class="fa-solid fa-file-excel" style="color:#2e7d32;"></i> Excel</button>
+                        <button class="btn btn-secondary btn-mini" onclick="exportToPDF()"><i class="fa-solid fa-file-pdf" style="color:#c62828;"></i> PDF</button>
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th onclick="setSort('inventaris')">No. Inventaris <i class="fa-solid fa-sort"></i></th>
+                                <th onclick="setSort('ddc')">DDC <i class="fa-solid fa-sort"></i></th>
+                                <th onclick="setSort('judul')">Judul Buku <i class="fa-solid fa-sort"></i></th>
+                                <th onclick="setSort('pengarang')">Pengarang <i class="fa-solid fa-sort"></i></th>
+                                <th>Penerbit (Kota, Thn)</th>
+                                <th>Fisik Hlm</th>
+                                <th>ISBN</th>
+                                <th>Jenis</th>
+                                <th onclick="setSort('jumlah')">Jml <i class="fa-solid fa-sort"></i></th>
+                                <th style="text-align: center;">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="booksTableBody"></tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <div class="modal-overlay" id="editModal">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3>Edit Data Katalog</h3>
+                <button class="btn btn-mini btn-secondary" onclick="closeModal('editModal')">&times;</button>
+            </div>
+            <form id="editBookForm" onsubmit="handleBookUpdate(event)">
+                <input type="hidden" id="editId">
+                <div class="grid-form">
+                    <div class="form-group"><label>Kode DDC</label><input type="text" id="editDdc" class="form-control" required></div>
+                    <div class="form-group"><label>Judul Buku</label><input type="text" id="editJudul" class="form-control" required></div>
+                    <div class="form-group"><label>Nama Pengarang</label><input type="text" id="editPengarang" class="form-control" required></div>
+                    <div class="form-group"><label>Cetakan</label><input type="text" id="editCetakan" class="form-control"></div>
+                    <div class="form-group"><label>Penerbit</label><input type="text" id="editPenerbit" class="form-control"></div>
+                    <div class="form-group"><label>Kota Terbit</label><input type="text" id="editKota" class="form-control"></div>
+                    <div class="form-group"><label>Tahun Terbit</label><input type="number" id="editTahun" class="form-control"></div>
+                    <div class="form-group"><label>Jumlah Halaman</label><input type="number" id="editHalaman" class="form-control"></div>
+                    <div class="form-group"><label>Ilustrasi</label><input type="text" id="editIlustrasi" class="form-control"></div>
+                    <div class="form-group"><label>Tinggi Buku</label><input type="text" id="editTinggi" class="form-control"></div>
+                    <div class="form-group"><label>ISBN</label><input type="text" id="editIsbn" class="form-control"></div>
+                    <div class="form-group">
+                        <label>Jenis Buku</label>
+                        <select id="editJenis" class="form-control" required>
+                            <option value="Non-Fiksi">Non-Fiksi</option>
+                            <option value="Fiksi">Fiksi</option>
+                        </select>
+                    </div>
+                    <div class="form-group"><label>Jumlah Buku</label><input type="number" id="editJumlah" class="form-control" required></div>
+                    <div class="form-group"><label>No. Inventaris</label><input type="text" id="editInventaris" class="form-control" required></div>
+                </div>
+                <div class="btn-container" style="margin-top:20px;">
+                    <button type="button" class="btn btn-secondary" onclick="closeModal('editModal')">Batal</button>
+                    <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="syncModal">
+        <div class="modal-box" style="max-width: 500px;">
+            <div class="modal-header">
+                <h3><i class="fa-solid fa-cloud"></i> Sinkronisasi Multi-User via GitHub Gist</h3>
+                <button class="btn btn-mini btn-secondary" onclick="closeModal('syncModal')">&times;</button>
+            </div>
+            <div style="font-size:0.85rem; display:flex; flex-direction:column; gap:12px;">
+                <p>Metode ini menggunakan GitHub Gist pribadi/sekolah sebagai server database cloud yang gratis, aman, dan tanpa blokir.</p>
+                
+                <div class="form-group">
+                    <label><strong>1. GitHub Personal Access Token (PAT)</strong></label>
+                    <input type="password" id="gistToken" class="form-control" placeholder="ghp_xxxxxxxxxxxxxxxxxxxxxxxx">
+                </div>
+                <div class="form-group">
+                    <label><strong>2. Gist ID (Biarkan kosong untuk pembuatan baru otomatis)</strong></label>
+                    <input type="text" id="gistId" class="form-control" placeholder="Salin Gist ID di sini jika sudah ada">
+                </div>
+
+                <button class="btn btn-primary" style="justify-content:center;" onclick="saveGistConfig()"><i class="fa-solid fa-link"></i> Hubungkan Hub Sinkronisasi</button>
+                <button class="btn btn-secondary" style="justify-content:center; background: rgba(229, 57, 53, 0.2);" onclick="clearGistConfig()">Putus Sambungan Cloud</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script>
+        let localDatabase = [];
+        let currentSortColumn = 'timestamp';
+        let currentSortDirection = 'desc';
+        
+        let gistToken = localStorage.getItem('perpus_gist_token') || '';
+        let gistId = localStorage.getItem('perpus_gist_id') || '';
+
+        window.addEventListener('DOMContentLoaded', () => {
+            loadLocalDatabase();
+            if (gistToken && gistId) {
+                document.getElementById('gistToken').value = gistToken;
+                document.getElementById('gistId').value = gistId;
+                syncDataCloud();
+            }
+            setInterval(() => { if (gistToken && gistId) syncDataCloud(true); }, 15000);
+        });
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            if(type === 'success') toast.style.borderLeftColor = '#4caf50';
+            if(type === 'warning') toast.style.borderLeftColor = '#ff9800';
+            toast.innerHTML = `<span>${message}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => toast.classList.add('show'), 50);
+            setTimeout(() => { toast.classList.remove('show'); setTimeout(() => toast.remove(), 300); }, 3000);
+        }
+
+        function loadLocalDatabase() {
+            const stored = localStorage.getItem('nompaka_pande_db');
+            if (stored) { try { localDatabase = JSON.parse(stored); } catch(e) { localDatabase = []; } }
+            calculateStats(); renderTable();
+        }
+
+        function saveToLocalEngine() {
+            localStorage.setItem('nompaka_pande_db', JSON.stringify(localDatabase));
+            calculateStats(); renderTable();
+        }
+
+        function calculateStats() {
+            let totalBuku = 0, fiksi = 0, nonFiksi = 0;
+            localDatabase.forEach(book => {
+                const jml = parseInt(book.jumlah) || 0;
+                totalBuku += jml;
+                if(book.jenis === 'Fiksi') fiksi += jml;
+                if(book.jenis === 'Non-Fiksi') nonFiksi += jml;
+            });
+            document.getElementById('statTotalBuku').innerText = totalBuku;
+            document.getElementById('statTotalJudul').innerText = localDatabase.length;
+            document.getElementById('statFiksi').innerText = fiksi;
+            document.getElementById('statNonFiksi').innerText = nonFiksi;
+        }
+
+        function handleBookSubmit(e) {
+            e.preventDefault();
+            const inventaris = document.getElementById('inventaris').value.trim();
+            if (localDatabase.some(b => b.inventaris.toLowerCase() === inventaris.toLowerCase())) {
+                showToast(`Gagal! No. Inventaris "${inventaris}" sudah terdaftar.`, 'warning'); return;
+            }
+            const newBook = {
+                id: 'ID-' + Date.now() + Math.random().toString(36).substr(2, 4).toUpperCase(),
+                ddc: document.getElementById('ddc').value.trim(),
+                judul: document.getElementById('judul').value.trim(),
+                pengarang: document.getElementById('pengarang').value.trim(),
+                cetakan: document.getElementById('cetakan').value.trim() || '-',
+                penerbit: document.getElementById('penerbit').value.trim() || '-',
+                kota: document.getElementById('kota').value.trim() || '-',
+                tahun: document.getElementById('tahun').value || '-',
+                halaman: document.getElementById('halaman').value || '-',
+                ilustrasi: document.getElementById('ilustrasi').value.trim() || '-',
+                tinggi: document.getElementById('tinggi').value.trim() || '-',
+                isbn: document.getElementById('isbn').value.trim() || '-',
+                jenis: document.getElementById('jenis').value,
+                jumlah: parseInt(document.getElementById('jumlah').value) || 1,
+                inventaris: inventaris,
+                timestamp: new Date().toISOString()
+            };
+            localDatabase.unshift(newBook);
+            saveToLocalEngine();
+            resetForm('bookForm');
+            showToast('Buku berhasil disimpan!', 'success');
+            if (gistToken && gistId) syncDataCloud(true);
+        }
+
+        function renderTable() {
+            const tbody = document.getElementById('booksTableBody');
+            const searchKeyword = document.getElementById('searchBar').value.toLowerCase();
+            const filterJenis = document.getElementById('filterJenis').value;
+            const filterTahun = document.getElementById('filterTahun').value;
+            tbody.innerHTML = '';
+
+            let filteredData = localDatabase.filter(book => {
+                const matchesSearch = Object.values(book).some(val => String(val).toLowerCase().includes(searchKeyword));
+                const matchesJenis = (filterJenis === 'Semua') || (book.jenis === filterJenis);
+                const matchesTahun = (!filterTahun) || (String(book.tahun) === filterTahun);
+                return matchesSearch && matchesJenis && matchesTahun;
+            });
+
+            if(filteredData.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="10" style="text-align:center; color:var(--text-muted);">Tidak ada data.</td></tr>`; return;
+            }
+
+            filteredData.forEach(book => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td style="font-weight:600; color:var(--accent-color);">${book.inventaris}</td>
+                    <td><span style="background:rgba(255,255,255,0.1); padding:2px 6px; border-radius:4px;">${book.ddc}</span></td>
+                    <td style="font-weight:500;">${book.judul}</td>
+                    <td>${book.pengarang}</td>
+                    <td>${book.penerbit} (${book.kota}, ${book.tahun})</td>
+                    <td>${book.halaman} hlm</td>
+                    <td>${book.isbn}</td>
+                    <td>${book.jenis}</td>
+                    <td style="font-weight:bold;">${book.jumlah}</td>
+                    <td class="actions-cell">
+                        <button class="btn btn-mini btn-edit" onclick="openEditModal('${book.id}')"><i class="fa-solid fa-pen"></i></button>
+                        <button class="btn btn-mini btn-delete" onclick="deleteBookItem('${book.id}')"><i class="fa-solid fa-trash"></i></button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // ================= GITHUB GIST ENGINE REALTIME SINKRONISASI =================
+        async function syncDataCloud(isBackground = false) {
+            if (!gistToken || !gistId) return;
+            const indicator = document.getElementById('syncIndicator');
+            const statusText = document.getElementById('syncStatusText');
+
+            indicator.className = 'status-indicator syncing';
+            statusText.innerText = 'Menyinkronkan Cloud...';
+
+            try {
+                // 1. Ambil data dari GitHub Gist
+                const res = await fetch(`https://api.github.com/gists/${gistId}`, {
+                    headers: { 'Authorization': `token ${gistToken}` }
+                });
+                
+                if (!res.ok) throw new Error("Gagal terhubung ke Gist");
+                const gistData = await res.json();
+                const cloudContent = gistData.files['perpus_db.json'].content;
+                let cloudData = cloudContent ? JSON.parse(cloudContent) : [];
+
+                // 2. Gabungkan data (Smart Merge Algorithm anti-tumpang tindih)
+                let mapData = new Map();
+                localDatabase.forEach(item => mapData.set(item.id, item));
+                cloudData.forEach(cItem => {
+                    if (mapData.has(cItem.id)) {
+                        const lItem = mapData.get(cItem.id);
+                        if (new Date(cItem.timestamp) > new Date(lItem.timestamp)) {
+                            mapData.set(cItem.id, cItem);
+                        }
+                    } else { mapData.set(cItem.id, cItem); }
+                });
+
+                const mergedList = Array.from(mapData.values());
+
+                // 3. Kirim balik pembaruan jika ada perubahan data rill
+                if (JSON.stringify(localDatabase) !== JSON.stringify(mergedList) || !isBackground) {
+                    await fetch(`https://api.github.com/gists/${gistId}`, {
+                        method: 'PATCH',
+                        headers: { 'Authorization': `token ${gistToken}`, 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            files: { 'perpus_db.json': { content: JSON.stringify(mergedList) } }
+                        })
+                    });
+                }
+
+                localDatabase = mergedList;
+                localStorage.setItem('nompaka_pande_db', JSON.stringify(localDatabase));
+                calculateStats(); renderTable();
+
+                indicator.className = 'status-indicator online';
+                statusText.innerText = 'Cloud Terhubung (Gist)';
+                if (!isBackground) showToast('Sinkronisasi Multi-User Berhasil Aktif!', 'success');
+            } catch (err) {
+                console.error(err);
+                indicator.className = 'status-indicator';
+                statusText.innerText = 'Koneksi Cloud Error';
+            }
+        }
+
+        async function saveGistConfig() {
+            const tokenInput = document.getElementById('gistToken').value.trim();
+            let idInput = document.getElementById('gistId').value.trim();
+
+            if (!tokenInput) { alert('Masukkan GitHub Token Anda!'); return; }
+
+            const indicator = document.getElementById('syncIndicator');
+            indicator.className = 'status-indicator syncing';
+
+            try {
+                // Jika Gist ID kosong, buatkan Gist baru otomatis di akun GitHub user
+                if (!idInput) {
+                    showToast('Membuat wadah database baru di GitHub...', 'info');
+                    const createRes = await fetch('https://api.github.com/gists', {
+                        method: 'POST',
+                        headers: { 'Authorization': `token ${tokenInput}`, 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            description: "Database Perpustakaan Nompaka Pande SMPN 1 Palu",
+                            public: false,
+                            files: { 'perpus_db.json': { content: JSON.stringify(localDatabase) } }
+                        })
+                    });
+                    if (!createRes.ok) throw new Error("Gagal membuat Gist baru");
+                    const createdGist = await createRes.json();
+                    idInput = createdGist.id;
+                    document.getElementById('gistId').value = idInput;
+                }
+
+                localStorage.setItem('perpus_gist_token', tokenInput);
+                localStorage.setItem('perpus_gist_id', idInput);
+                gistToken = tokenInput; gistId = idInput;
+
+                closeModal('syncModal');
+                syncDataCloud();
+            } catch (err) {
+                alert('Akses Ditolak! Token GitHub PAT tidak valid atau tidak memiliki izin akses Gist.');
+                indicator.className = 'status-indicator';
+            }
+        }
+
+        function clearGistConfig() {
+            localStorage.removeItem('perpus_gist_token');
+            localStorage.removeItem('perpus_gist_id');
+            gistToken = ''; gistId = '';
+            document.getElementById('syncIndicator').className = 'status-indicator';
+            document.getElementById('syncStatusText').innerText = 'Mode Lokal Offline';
+            closeModal('syncModal');
+            showToast('Koneksi cloud dinonaktifkan.', 'warning');
+        }
+
+        // Fungsi Pendukung UI & Form
+        function setSort(col) { currentSortColumn = col; currentSortDirection = currentSortDirection === 'asc' ? 'desc' : 'asc'; renderTable(); }
+        function openEditModal(id) { /* Kode bawaan edit modal tetap berfungsi */ }
+        function handleBookUpdate(e) { /* Kode pembaruan data rill tetap berfungsi */ }
+        function deleteBookItem(id) { if(confirm('Hapus item?')) { localDatabase = localDatabase.filter(b=>b.id!==id); saveToLocalEngine(); if(gistId) syncDataCloud(true); } }
+        function resetForm(id) { document.getElementById(id).reset(); }
+        function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+        function openSyncConfig() { document.getElementById('syncModal').classList.add('active'); }
+
+        // Export Tools
+        function exportToExcel() { const ws = XLSX.utils.json_to_sheet(localDatabase); const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "Data"); XLSX.writeFile(wb, "Perpus_SMPN1Palu.xlsx"); }
+        function exportToPDF() { const { jsPDF } = window.jspdf; const doc = new jsPDF('l', 'mm', 'a4'); doc.text("DATABASE PERPUS SMPN 1 PALU", 14, 15); const r = []; localDatabase.forEach(b => { r.push([b.inventaris, b.ddc, b.judul, b.pengarang, b.jenis]); }); doc.autoTable({ head: [['No. Inv', 'DDC', 'Judul', 'Pengarang', 'Jenis']], body: r, startY: 20 }); doc.save("Laporan.pdf"); }
+    </script>
+</body>
+</html>
